@@ -1,0 +1,116 @@
+name: Build Mosabaqat Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run syntax checks
+        run: npm run check
+
+      - name: Add Android platform
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Generate Android icons
+        run: |
+          if [ -f "resources/icon.png" ]; then
+            npx @capacitor/assets generate --android --iconBackgroundColor '#0f2544' --splashBackgroundColor '#0f2544' || true
+          fi
+
+      - name: Inject Native LocalServer Plugin & Permissions
+        run: |
+          mkdir -p android/app/src/main/java/com/mosabaqat/app
+          cp android-native/*.java android/app/src/main/java/com/mosabaqat/app/
+          python3 - << 'EOF'
+          import xml.etree.ElementTree as ET
+          path = "android/app/src/main/AndroidManifest.xml"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          app = root.find("application")
+          if app is not None:
+              app.set(ns + "usesCleartextTraffic", "true")
+          existing_perms = {el.get(ns + "name") for el in root.findall("uses-permission")}
+          for perm in [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.ACCESS_WIFI_STATE"
+          ]:
+              if perm not in existing_perms:
+                  el = ET.SubElement(root, "uses-permission")
+                  el.set(ns + "name", perm)
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          EOF
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare & Build Release APK (if KEYSTORE_BASE64 is configured)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/mosabaqat-release.keystore
+          STORE_PASS="${KEYSTORE_PASSWORD:-mosabaqat123}"
+          ALIAS="${KEY_ALIAS:-mosabaqat}"
+          KEY_PASS="${KEY_PASSWORD:-$STORE_PASS}"
+          cat > android/keystore.properties << EOF
+          storeFile=mosabaqat-release.keystore
+          storePassword=$STORE_PASS
+          keyAlias=$ALIAS
+          keyPassword=$KEY_PASS
+          EOF
+          cd android
+          ./gradlew assembleRelease
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out-apks
+          VERSION=$(node -p "require('./package.json').version || '2.0.0'")
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out-apks/mosabaqat-v${VERSION}-debug.apk"
+          if [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "out-apks/mosabaqat-v${VERSION}-release.apk"
+          fi
+          ls -lh out-apks/
+
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mosabaqat-apk-build-${{ github.run_number }}
+          path: out-apks/*.apk

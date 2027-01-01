@@ -1,0 +1,10 @@
+{
+  "name": "مسابقات — ساحة المسابقات التفاعلية",
+  "short_name": "مسابقات",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1B365D",
+  "theme_color": "#1B365D",
+  "dir": "rtl",
+  "lang": "ar"
+}

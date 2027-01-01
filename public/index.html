@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1B365D" />
+  <title>مسابقات — ساحة المسابقات والألعاب التفاعلية</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Top Header -->
+  <header class="top-header">
+    <div class="header-brand">
+      <div class="header-title">
+        <span>🎮</span>
+        <span id="hdr-event-title">مسابقات — ساحة المسابقات</span>
+      </div>
+      <div class="header-sub">
+        <span id="hdr-player-name">غير مسجل</span>
+        <span id="hdr-role-pill" class="role-pill">متسابق</span>
+        <span id="hdr-team-pill" class="role-pill" style="display:none;"></span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="btn-hdr-sound" class="icon-btn" title="المؤثرات الصوتية" onclick="SoundFX.toggleMute()">🔊</button>
+      <button type="button" id="btn-hdr-stage" class="icon-btn" title="شاشة العرض للجمهور" onclick="toggleStageMode()">📺</button>
+      <button type="button" id="btn-hdr-admin" class="icon-btn" onclick="openAdminAuthModal()">🎛️ المسؤول</button>
+      <button type="button" id="btn-hdr-profile" class="icon-btn" style="display:none;" onclick="openPlayerEntryModal(true)">👤</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Unconfigured DB Welcome Banner -->
+    <div id="setup-welcome-card" class="card" style="display:none; text-align:center; padding:24px 14px;">
+      <div style="font-size:2.6rem; margin-bottom:8px;">🎮🏆</div>
+      <h2 style="margin:0 0 8px 0; font-size:1.12rem; color:var(--primary);">مرحباً بك في تطبيق مسابقات</h2>
+      <p style="margin:0 0 14px 0; font-size:0.83rem; color:var(--muted); line-height:1.6;">
+        إذا كنت <strong>مشاركاً</strong>، افتح رابط الدعوة الذي أرسله لك المسؤول.<br>
+        وإذا كنت <strong>المسؤول</strong>، اربط قاعدة Firebase الجديدة أو جرّب التطبيق مباشرة بوضع العرض.
+      </p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" id="btn-native-hotspot" class="ent-btn ent-btn-success" style="display:none;" onclick="startNativeHotspotServer()">📡 تشغيل خادم الوايفاي المحلي (نقطة اتصال الهاتف)</button>
+        <button type="button" class="ent-btn ent-btn-primary" onclick="openAdminSetupModal()">⚙️ إعداد القاعدة (للمسؤول)</button>
+        <button type="button" class="ent-btn ent-btn-outline" onclick="openPasteDbLinkModal()">🔗 لدي رابط قاعدة جاهز</button>
+        <button type="button" class="ent-btn ent-btn-purple" onclick="startDemoMode()">🎮 تجربة فورية (وضع العرض)</button>
+      </div>
+    </div>
+
+    <!-- 1. Tab: Quiz Arena -->
+    <section id="pane-quiz" class="tab-pane active">
+      <div id="admin-quiz-bar" class="card" style="display:none; background:#f5f3ff; border-color:#c4b5fd;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+          <strong style="font-size:0.84rem; color:#5b21b6;">🎛️ لوحة تحكم المسابقة الثقافية</strong>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="ent-btn ent-btn-outline" style="padding:5px 9px; font-size:0.73rem;" onclick="entOpenQuizBankModal()">📝 الأسئلة و Excel</button>
+            <button type="button" class="ent-btn ent-btn-outline" style="padding:5px 9px; font-size:0.73rem;" onclick="entOpenQuizSetupModal()">⚙️ الفقرات والإعدادات</button>
+            <button type="button" class="ent-btn ent-btn-danger" style="padding:5px 9px; font-size:0.73rem;" onclick="entFinishAndArchiveQuiz()">🏁 إنهاء وأرشفة</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="ent-btn ent-btn-success" style="flex:1; min-width:110px; padding:8px; font-size:0.76rem;" onclick="entStartQuizSession()">▶️ بدء المسابقة</button>
+          <button type="button" id="ent-btn-reveal-choices" class="ent-btn ent-btn-warning" style="display:none; flex:1; min-width:110px; padding:8px; font-size:0.76rem;" onclick="entRevealQuizChoicesNow()">👁️ إظهار الخيارات</button>
+          <button type="button" class="ent-btn ent-btn-primary" style="flex:1; min-width:120px; padding:8px; font-size:0.76rem;" onclick="entNextQuizQuestion()">⏭️ السؤال / الجولة التالية</button>
+          <button type="button" class="ent-btn ent-btn-gold" style="flex:1; min-width:105px; padding:8px; font-size:0.76rem;" onclick="entShowQuizResultsNow()">📊 عرض النتائج</button>
+        </div>
+        <div id="ent-admin-bank-status" style="margin-top:8px; font-size:0.74rem; color:#4c1d95; font-weight:700;"></div>
+      </div>
+
+      <div id="ent-quiz-hidden-card" class="card" style="text-align:center; padding:32px 14px;">
+        <div style="font-size:2.4rem; margin-bottom:8px;">🏆</div>
+        <strong style="font-size:0.98rem; color:var(--primary);">لا توجد مسابقة ثقافية نشطة حالياً</strong>
+        <div style="font-size:0.8rem; color:var(--muted); margin-top:6px;">عند بدء المسابقة من المسؤول ستظهر الأسئلة هنا مباشرة لجميع المشاركين.</div>
+      </div>
+
+      <div id="ent-quiz-arena-card" class="card" style="display:none;">
+        <div id="ent-v-quiz-teambar"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
+          <span id="ent-v-quiz-cat-badge" class="ent-cat-pill">🕌 الفقرة الإيمانية</span>
+          <span id="ent-v-quiz-timer" class="ent-timer-pill">⏳ جاهز</span>
+        </div>
+        <div class="progress-track"><div id="ent-v-quiz-progress" class="progress-fill" style="width:100%;"></div></div>
+        <div id="ent-v-quiz-meta" style="font-size:0.76rem; color:var(--muted); margin-bottom:8px; font-weight:700;"></div>
+
+        <div id="ent-quiz-q-area" style="display:none;">
+          <div id="ent-v-quiz-question" style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:13px; font-size:0.95rem; font-weight:800; line-height:1.55; color:#0f172a;"></div>
+          <div id="ent-v-quiz-reading-box" style="display:none; background:#eff6ff; border:1px solid #93c5fd; color:#1e3a8a; border-radius:10px; padding:14px 10px; text-align:center; margin-top:9px; font-weight:800; font-size:0.83rem;">
+            🎙️ جارٍ قراءة السؤال... انتظر إظهار الخيارات من المسؤول
+          </div>
+          <div id="ent-v-quiz-expired-box" style="display:none; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; border-radius:10px; padding:14px 10px; text-align:center; margin-top:9px; font-weight:800; font-size:0.83rem;">
+            ⏰ انتهى وقت السؤال
+          </div>
+          <div id="ent-v-quiz-options" class="ent-quiz-options-grid"></div>
+          <div id="ent-v-quiz-answered-banner" class="ent-answered-banner" style="display:none;"></div>
+          <div id="ent-v-quiz-round-banner" class="ent-round-intro-box" style="display:none;"></div>
+          <div id="ent-v-quiz-round-finished" class="ent-winner-box" style="display:none;"></div>
+        </div>
+
+        <div style="border-top:1px dashed var(--border); padding-top:9px; margin-top:12px;">
+          <div style="font-size:0.77rem; font-weight:800; color:var(--primary); margin-bottom:6px;">📊 الترتيب المباشر:</div>
+          <div id="ent-v-quiz-scores" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Tab: Live Buzzer Race -->
+    <section id="pane-buzzer" class="tab-pane">
+      <div id="admin-buzzer-bar" class="card" style="display:none; background:#fff7ed; border-color:#fdba74;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+          <strong style="font-size:0.84rem; color:#9a3412;">🔔 تحكم المسؤول — لعبة الجرس السريع</strong>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <select id="bz-admin-mode" style="width:auto; margin:0; padding:5px 8px; font-size:0.74rem;" onchange="bzSetMode(this.value)">
+              <option value="solo">👤 فردي</option>
+              <option value="teams">👥 فرق (أ / ب)</option>
+            </select>
+            <button type="button" class="ent-btn ent-btn-danger" style="padding:5px 9px; font-size:0.73rem;" onclick="bzArchiveAndReset()">🏁 أرشفة وتصفير</button>
+          </div>
+        </div>
+        <label for="bz-admin-prompt">عنوان / سؤال الجولة (اختياري):</label>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="text" id="bz-admin-prompt" placeholder="مثال: ما هي عاصمة الدولة الفاطمية؟" maxlength="220" style="margin:0; flex:1;" />
+          <button type="button" class="ent-btn ent-btn-outline" style="padding:8px 10px; font-size:0.74rem;" onclick="bzSavePrompt()">💾</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="ent-btn ent-btn-success" style="flex:1; min-width:110px;" onclick="bzArmRound()">⚡ إطلاق الجرس</button>
+          <button type="button" class="ent-btn ent-btn-outline" style="flex:1; min-width:95px;" onclick="bzResetRoundKeepScores()">⏸️ إيقاف</button>
+        </div>
+        <div id="bz-admin-judge-box" style="display:none; margin-top:9px; background:#ffffff; border:1px solid #fed7aa; border-radius:10px; padding:9px;">
+          <div id="bz-admin-judge-label" style="font-size:0.79rem; font-weight:800; color:#9a3412; margin-bottom:7px;"></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="ent-btn ent-btn-success" style="flex:1;" onclick="bzJudgeWinner(10, true)">✅ صحيح (+10)</button>
+            <button type="button" class="ent-btn ent-btn-primary" style="flex:1;" onclick="bzJudgeWinner(20, true)">🌟 (+20)</button>
+            <button type="button" class="ent-btn ent-btn-danger" style="flex:1;" onclick="bzJudgeWinner(-5, false)">❌ خطأ (-5)</button>
+            <button type="button" class="ent-btn ent-btn-warning" style="flex:1;" onclick="bzJudgeWinner(0, false)">🔄 إعادة فتح</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="bz-teambar"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:0.92rem; color:var(--primary);">⚡ تحدي الجرس السريع</strong>
+          <span id="bz-round-pill" class="ent-timer-pill">الجولة 1</span>
+        </div>
+        <div id="bz-prompt-display" style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:0.86rem; font-weight:800; text-align:center; color:#1e293b; margin-bottom:8px;">
+          بانتظار إشارة المسؤول...
+        </div>
+        <div class="buzzer-pad-wrap">
+          <button type="button" id="bz-main-btn" class="buzzer-big-btn idle" onclick="bzPressBuzzer()">
+            <span id="bz-btn-icon" style="font-size:2.4rem;">⏳</span>
+            <span id="bz-btn-label">بانتظار البدء</span>
+          </button>
+          <div id="bz-status-msg" style="margin-top:11px; font-size:0.84rem; font-weight:800; text-align:center; color:#334155;"></div>
+        </div>
+        <div id="bz-queue-box" style="display:none; border-top:1px dashed var(--border); padding-top:8px; margin-top:6px;">
+          <div style="font-size:0.76rem; font-weight:800; color:var(--primary); margin-bottom:5px;">⚡ ترتيب سرعة الضغط:</div>
+          <div id="bz-queue-list" style="display:flex; flex-direction:column; gap:4px;"></div>
+        </div>
+        <div style="border-top:1px dashed var(--border); padding-top:9px; margin-top:10px;">
+          <div style="font-size:0.77rem; font-weight:800; color:var(--primary); margin-bottom:6px;">🏅 نقاط الجرس السريع:</div>
+          <div id="bz-scores-box" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Tab: New Interactive Games Hub -->
+    <section id="pane-games" class="tab-pane">
+      <div class="games-hub-grid stage-hide">
+        <div class="game-tile active" data-game="millionaire" onclick="selectSubGame('millionaire')">
+          <span class="gt-icon">💎</span>
+          <span class="gt-title">من سيربح المليون</span>
+          <span class="gt-desc">12 مستوى + وسائل مساعدة</span>
+        </div>
+        <div class="game-tile" data-game="wheel" onclick="selectSubGame('wheel')">
+          <span class="gt-icon">🎡</span>
+          <span class="gt-title">عجلة الحظ</span>
+          <span class="gt-desc">جوائز ونقاط ومضاعفات</span>
+        </div>
+        <div class="game-tile" data-game="wordguess" onclick="selectSubGame('wordguess')">
+          <span class="gt-icon">🔤</span>
+          <span class="gt-title">تخمين الكلمة</span>
+          <span class="gt-desc">حروف عربية وتلميحات</span>
+        </div>
+        <div class="game-tile" data-game="visual" onclick="selectSubGame('visual')">
+          <span class="gt-icon">🖼️</span>
+          <span class="gt-title">تحدي الصور والألغاز</span>
+          <span class="gt-desc">إيموجي وصور ضبابية</span>
+        </div>
+      </div>
+
+      <!-- Subgame 1: Millionaire -->
+      <div id="subgame-millionaire" class="subgame-panel">
+        <div class="millionaire-wrap">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            <strong style="font-size:0.95rem; color:#fde047;">💎 من سيربح المليون</strong>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="ent-btn ent-btn-gold" style="padding:6px 10px; font-size:0.75rem;" onclick="milStartGame()">▶️ بدء جديد</button>
+              <button type="button" class="ent-btn ent-btn-outline" style="padding:6px 10px; font-size:0.75rem;" onclick="milCashOut()">💰 انسحاب</button>
+            </div>
+          </div>
+          <div id="mil-ladder-box" class="mil-ladder"></div>
+          <div class="mil-lifelines">
+            <button type="button" id="mil-ll-fifty" class="mil-lifeline-btn" onclick="milUseLifeline('fifty')">✂️ 50:50</button>
+            <button type="button" id="mil-ll-audience" class="mil-lifeline-btn" onclick="milUseLifeline('audience')">👥 رأي الجمهور</button>
+            <button type="button" id="mil-ll-skip" class="mil-lifeline-btn" onclick="milUseLifeline('skip')">⏭️ تبديل السؤال</button>
+          </div>
+          <div id="mil-audience-hint" style="display:none; background:rgba(56,189,248,0.18); border:1px solid #38bdf8; border-radius:9px; padding:8px; font-size:0.79rem; text-align:center; margin-bottom:8px;"></div>
+          <div id="mil-question-box" style="background:rgba(255,255,255,0.1); border:1px solid rgba(250,204,21,0.45); border-radius:12px; padding:14px; font-size:0.95rem; font-weight:800; text-align:center; margin-bottom:10px;"></div>
+          <div id="mil-options-box" class="ent-quiz-options-grid"></div>
+          <div id="mil-status-msg" style="text-align:center; font-size:0.82rem; font-weight:800; color:#fde68a; margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- Subgame 2: Spin Wheel -->
+      <div id="subgame-wheel" class="subgame-panel card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong style="font-size:0.92rem; color:var(--primary);">🎡 عجلة الحظ والتحديات</strong>
+          <select id="wheel-target-player" style="width:auto; margin:0; padding:5px 9px; font-size:0.76rem;"></select>
+        </div>
+        <div class="wheel-stage">
+          <div class="wheel-pointer"></div>
+          <canvas id="wheel-canvas" width="290" height="290"></canvas>
+          <button type="button" class="ent-btn ent-btn-gold" style="margin-top:14px; padding:10px 24px; font-size:0.92rem;" onclick="spinWheelNow()">🎡 تدوير العجلة!</button>
+          <div id="wheel-result-msg" style="margin-top:10px; font-size:0.86rem; font-weight:900; color:var(--primary); text-align:center;"></div>
+        </div>
+      </div>
+
+      <!-- Subgame 3: Word Guess -->
+      <div id="subgame-wordguess" class="subgame-panel card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <strong style="font-size:0.92rem; color:var(--primary);">🔤 تحدي تخمين الكلمة</strong>
+          <button type="button" class="ent-btn ent-btn-success" style="padding:6px 11px; font-size:0.76rem;" onclick="wgStartRandom()">🎲 كلمة عشوائية</button>
+        </div>
+        <div id="admin-games-bar" style="display:none; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:8px; margin-bottom:10px;">
+          <div style="font-size:0.75rem; font-weight:800; color:var(--primary); margin-bottom:5px;">إدخال كلمة مخصصة (للمسؤول):</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="text" id="wg-custom-word" placeholder="الكلمة السرية..." style="flex:1; min-width:120px; margin:0;" />
+            <input type="text" id="wg-custom-hint" placeholder="التلميح..." style="flex:1; min-width:120px; margin:0;" />
+            <button type="button" class="ent-btn ent-btn-primary" onclick="wgStartCustom()">إطلاق</button>
+          </div>
+        </div>
+        <div id="wg-meta-box" style="font-size:0.8rem; color:#334155; text-align:center; font-weight:700;"></div>
+        <div id="wg-tiles-box" class="wg-word-tiles"></div>
+        <div id="wg-keyboard-box" class="wg-keyboard"></div>
+      </div>
+
+      <!-- Subgame 4: Visual & Emoji Challenge -->
+      <div id="subgame-visual" class="subgame-panel card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <strong style="font-size:0.92rem; color:var(--primary);">🖼️ تحدي الصور والألغاز البصرية</strong>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="ent-btn ent-btn-primary" style="padding:6px 10px; font-size:0.75rem;" onclick="visStartNext()">🎲 لغز جديد</button>
+            <button type="button" class="ent-btn ent-btn-outline" style="padding:6px 10px; font-size:0.75rem;" onclick="visReduceBlur()">🔍 توضيح</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;" class="stage-hide">
+          <input type="url" id="vis-custom-url" placeholder="رابط صورة HTTPS (اختياري)..." style="flex:2; min-width:140px; margin:0; font-size:0.76rem;" />
+          <input type="text" id="vis-custom-ans" placeholder="الإجابة..." style="flex:1; min-width:90px; margin:0; font-size:0.76rem;" />
+          <input type="text" id="vis-custom-hint" placeholder="تلميح..." style="flex:1; min-width:90px; margin:0; font-size:0.76rem;" />
+          <button type="button" class="ent-btn ent-btn-outline" style="padding:6px 10px; font-size:0.74rem;" onclick="visStartCustomImage()">إطلاق صورة</button>
+        </div>
+        <div id="vis-display-box" class="visual-display-box"></div>
+        <div id="vis-hint-text" style="text-align:center; font-size:0.8rem; font-weight:800; color:#475569; margin-bottom:8px;"></div>
+        <div style="display:flex; gap:6px;" class="stage-hide">
+          <input type="text" id="vis-answer-inp" placeholder="اكتب إجابتك هنا..." style="margin:0; flex:1;" onkeydown="if(event.key==='Enter') visSubmitAnswer()" />
+          <button type="button" class="ent-btn ent-btn-success" onclick="visSubmitAnswer()">إرسال (+20)</button>
+        </div>
+        <div id="vis-status-msg" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- 4. Tab: Unified Leaderboard -->
+    <section id="pane-leaderboard" class="tab-pane">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:0.95rem; color:var(--primary);">🥇 لوحة الصدارة الموحدة</strong>
+          <span class="ent-cat-pill">مباشر</span>
+        </div>
+        <div id="lb-teambar-box"></div>
+        <div id="lb-podium-box"></div>
+        <div id="lb-list-box"></div>
+      </div>
+    </section>
+
+    <!-- 5. Tab: Players & Admin Hub -->
+    <section id="pane-players" class="tab-pane">
+      <div class="card" style="background:linear-gradient(135deg,#ecfdf5,#f0fdf4); border-color:#a7f3d0;">
+        <div style="font-weight:900; font-size:0.9rem; color:#065f46; margin-bottom:6px;">🔗 مشاركة المسابقة وروابط الدخول</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+          <button type="button" class="ent-btn ent-btn-success" style="flex:1; min-width:140px;" onclick="copyGuestInviteLink()">📋 نسخ رابط اللاعبين الخارجي</button>
+          <button type="button" class="ent-btn ent-btn-primary" style="flex:1; min-width:130px;" onclick="copyAdminAccessLink()">🔐 نسخ رابط المسؤول</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; background:#ffffff; border:1px solid #bbf7d0; border-radius:10px; padding:8px;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer; font-size:0.77rem;">
+            <input type="checkbox" id="adm-join-code-chk" style="width:auto; margin:0;" onchange="toggleJoinCodeSetting()" />
+            <span>حماية دخول الضيوف بكود جلسة</span>
+          </label>
+          <input type="text" id="adm-join-code-inp" placeholder="كود مثال: 2027" maxlength="16" style="width:110px; margin:0; padding:5px 8px; font-size:0.78rem;" />
+          <button type="button" class="ent-btn ent-btn-outline" style="padding:5px 9px; font-size:0.73rem;" onclick="saveEventConfig()">💾 حفظ</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px;">
+          <input type="text" id="adm-event-title-inp" placeholder="عنوان الفعالية / المسابقة" maxlength="80" style="flex:1; margin:0; padding:7px 9px; font-size:0.8rem;" />
+          <button type="button" class="ent-btn ent-btn-primary" style="padding:7px 11px; font-size:0.75rem;" onclick="saveEventConfig()">تحديث العنوان</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <strong style="font-size:0.9rem; color:var(--primary);">👥 المشاركون المسجلون (<span id="adm-players-count">0</span>)</strong>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="ent-btn ent-btn-warning" style="padding:6px 9px; font-size:0.73rem;" onclick="autoBalanceTeams()">🎲 توزيع عشوائي (أ / ب)</button>
+            <button type="button" class="ent-btn ent-btn-outline" style="padding:6px 9px; font-size:0.73rem;" onclick="openAdminSetupModal()">⚙️ إعدادات القاعدة</button>
+          </div>
+        </div>
+        <div id="adm-players-list"></div>
+      </div>
+    </section>
+
+    <!-- 6. Tab: Archive & PDF -->
+    <section id="pane-archive" class="tab-pane">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <strong style="font-size:0.9rem; color:var(--primary);">📂 أرشيف المسابقات وملف PDF</strong>
+          <button type="button" id="ent-btn-download-pdf" class="ent-btn ent-btn-primary" style="padding:7px 12px; font-size:0.77rem;" onclick="entDownloadQuizPdf()">📥 تحميل سجلي PDF</button>
+        </div>
+        <div id="ent-v-archive-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" id="nav-quiz" onclick="switchPane('quiz', this)">
+      <span class="nav-ic">🏆</span><span>المسابقة</span>
+    </button>
+    <button type="button" class="nav-item" id="nav-buzzer" onclick="switchPane('buzzer', this)">
+      <span class="nav-ic">🔔</span><span>الجرس</span>
+    </button>
+    <button type="button" class="nav-item" id="nav-games" onclick="switchPane('games', this)">
+      <span class="nav-ic">🎮</span><span>الألعاب</span>
+    </button>
+    <button type="button" class="nav-item" id="nav-leaderboard" onclick="switchPane('leaderboard', this)">
+      <span class="nav-ic">🥇</span><span>الصدارة</span>
+    </button>
+    <button type="button" class="nav-item" id="nav-players" style="display:none;" onclick="switchPane('players', this)">
+      <span class="nav-ic">👥</span><span>اللاعبون</span>
+    </button>
+    <button type="button" class="nav-item" id="nav-archive" onclick="switchPane('archive', this)">
+      <span class="nav-ic">📂</span><span>الأرشيف</span>
+    </button>
+  </nav>
+
+  <!-- Modals -->
+  <div id="modal-player-entry" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin:0 0 6px 0; color:var(--primary); font-size:1rem;">👋 أهلاً بك في المسابقة</h3>
+      <div id="pe-device-badge" style="font-size:0.73rem; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:6px 9px; margin-bottom:10px; font-weight:800;"></div>
+      <label for="pe-name-inp">اكتب اسمك (أو اللقب) ليظهر للمسؤول:</label>
+      <input type="text" id="pe-name-inp" placeholder="مثال: أحمد بن عمر" maxlength="50" onkeydown="if(event.key==='Enter') submitPlayerEntry()" />
+      <div id="pe-code-wrap" style="display:none;">
+        <label for="pe-code-inp">🔐 كود الدخول للجلسة:</label>
+        <input type="text" id="pe-code-inp" placeholder="أدخل كود الجلسة..." maxlength="16" onkeydown="if(event.key==='Enter') submitPlayerEntry()" />
+      </div>
+      <div id="pe-err-msg" style="display:none; color:#b91c1c; background:#fee2e2; border-radius:8px; padding:7px 9px; font-size:0.76rem; font-weight:800; margin-bottom:8px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="ent-btn ent-btn-success" style="flex:1;" onclick="submitPlayerEntry()">✅ دخول وحفظ الاسم</button>
+        <button type="button" id="pe-cancel-btn" class="ent-btn ent-btn-outline" style="display:none;" onclick="closeModal('modal-player-entry')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-admin-auth" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px 0; color:var(--primary); font-size:0.98rem;">🔐 دخول لوحة تحكم المسؤول</h3>
+      <div id="adm-auth-status" style="font-size:0.77rem; color:#475569; margin-bottom:10px; line-height:1.5;"></div>
+      <label for="adm-pin-inp">رمز دخول المسؤول:</label>
+      <input type="password" id="adm-pin-inp" placeholder="أدخل رمز المسؤول..." maxlength="32" onkeydown="if(event.key==='Enter') submitAdminPinLogin()" />
+      <div id="adm-auth-err" style="display:none; color:#b91c1c; background:#fee2e2; border-radius:8px; padding:7px 9px; font-size:0.76rem; font-weight:800; margin-bottom:8px;"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="ent-btn ent-btn-primary" style="flex:1;" onclick="submitAdminPinLogin()">🔓 تفعيل وضع المسؤول</button>
+        <button type="button" class="ent-btn ent-btn-outline" onclick="openAdminSetupModal()">⚙️ تهيئة القاعدة</button>
+        <button type="button" class="ent-btn ent-btn-outline" onclick="closeModal('modal-admin-auth')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-admin-setup" class="modal-overlay">
+    <div class="modal-box" style="max-width:470px;">
+      <h3 style="margin:0 0 8px 0; color:var(--primary); font-size:0.98rem;">⚙️ ربط وتجهيز قاعدة Firebase المستقلة</h3>
+      <label for="setup-db-url">رابط قاعدة Firebase RTDB:</label>
+      <input type="text" id="setup-db-url" placeholder="https://your-games-db-default-rtdb.firebaseio.com" />
+      <label for="setup-db-secret">سر القاعدة (Database Auth Secret):</label>
+      <input type="password" id="setup-db-secret" placeholder="اختياري إذا كانت القواعد منشورة مسبقاً" />
+      <label for="setup-event-title">اسم الفعالية / المسابقة:</label>
+      <input type="text" id="setup-event-title" value="المسابقة الثقافية الكبرى" maxlength="80" />
+      <label for="setup-admin-pin">أنشئ رمز دخول المسؤول (4 أحرف/أرقام على الأقل):</label>
+      <input type="password" id="setup-admin-pin" placeholder="مثال: 202799" maxlength="32" />
+      <div id="setup-err-msg" style="display:none; color:#b91c1c; background:#fee2e2; border-radius:8px; padding:7px 9px; font-size:0.76rem; font-weight:800; margin-bottom:8px;"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="btn-run-setup" class="ent-btn ent-btn-success" style="flex:1;" onclick="runAdminDbSetup()">🚀 حفظ ونشر قواعد الأمان</button>
+        <button type="button" class="ent-btn ent-btn-outline" onclick="closeModal('modal-admin-setup')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-paste-db" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px 0; color:var(--primary); font-size:0.96rem;">🔗 فتح مسابقة عبر الرابط</h3>
+      <label for="paste-db-inp">ألصق رابط المشاركة أو رابط قاعدة Firebase:</label>
+      <input type="text" id="paste-db-inp" placeholder="https://..." />
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="ent-btn ent-btn-primary" style="flex:1;" onclick="applyPastedDbLink()">فتح</button>
+        <button type="button" class="ent-btn ent-btn-outline" onclick="closeModal('modal-paste-db')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quiz Bank & Excel/JSON -->
+  <div id="ent-quiz-bank-modal" class="modal-overlay">
+    <div class="modal-box" style="max-width:540px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:0.96rem; color:var(--primary);">📝 بنك الأسئلة (<span id="ent-bank-count">0</span>)</h3>
+        <button type="button" class="ent-btn ent-btn-outline" style="padding:4px 9px;" onclick="closeModal('ent-quiz-bank-modal')">✕</button>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="ent-btn ent-btn-success" style="font-size:0.74rem; padding:6px 10px;" onclick="entOpenQuestionFormModal(-1)">➕ سؤال جديد</button>
+        <button type="button" class="ent-btn ent-btn-primary" style="font-size:0.74rem; padding:6px 10px;" onclick="entRestoreDefaultBank()">📚 استعادة 50 سؤالاً</button>
+        <label class="ent-btn ent-btn-outline" style="font-size:0.74rem; padding:6px 10px; margin:0; cursor:pointer;">📥 استيراد Excel<input type="file" accept=".xlsx,.xls" style="display:none;" onchange="entImportQuestionsFromExcel(event)" /></label>
+        <button type="button" class="ent-btn ent-btn-outline" style="font-size:0.74rem; padding:6px 10px;" onclick="entDownloadExcelTemplate()">📄 نموذج Excel</button>
+        <button type="button" class="ent-btn ent-btn-outline" style="font-size:0.74rem; padding:6px 10px;" onclick="entExportBankJson()">💾 تصدير JSON</button>
+        <label class="ent-btn ent-btn-outline" style="font-size:0.74rem; padding:6px 10px; margin:0; cursor:pointer;">📂 استيراد JSON<input type="file" accept=".json" style="display:none;" onchange="entImportBankJson(event)" /></label>
+      </div>
+      <div id="ent-bank-list-box" style="max-height:55vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Question Add/Edit -->
+  <div id="ent-question-form-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="ent-qf-title" style="margin:0 0 8px 0; font-size:0.96rem; color:var(--primary);">➕ إضافة سؤال جديد</h3>
+      <input type="hidden" id="ent-qf-idx" value="-1" />
+      <label for="ent-qf-cat">الفقرة / التصنيف:</label>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <select id="ent-qf-cat" style="margin:0; flex:1;"></select>
+        <button type="button" class="ent-btn ent-btn-outline" style="padding:6px 9px; font-size:0.74rem;" onclick="entToggleNewCategoryBox(true)">+ فقرة</button>
+      </div>
+      <div id="ent-qf-newcat-box" style="display:none; gap:6px; margin-bottom:8px;">
+        <input type="text" id="ent-qf-newcat-inp" placeholder="اسم الفقرة الجديدة..." style="margin:0; flex:1;" />
+        <button type="button" class="ent-btn ent-btn-success" onclick="entAddNewCategoryManual()">إضافة</button>
+      </div>
+      <label for="ent-qf-text">نص السؤال:</label>
+      <input type="text" id="ent-qf-text" maxlength="240" />
+      <label>الخيارات الأربعة:</label>
+      <input type="text" id="ent-qf-opt0" placeholder="الخيار 1" maxlength="120" />
+      <input type="text" id="ent-qf-opt1" placeholder="الخيار 2" maxlength="120" />
+      <input type="text" id="ent-qf-opt2" placeholder="الخيار 3" maxlength="120" />
+      <input type="text" id="ent-qf-opt3" placeholder="الخيار 4" maxlength="120" />
+      <label for="ent-qf-correct">الإجابة الصحيحة:</label>
+      <select id="ent-qf-correct">
+        <option value="0">الخيار 1 (أ)</option>
+        <option value="1">الخيار 2 (ب)</option>
+        <option value="2">الخيار 3 (ج)</option>
+        <option value="3">الخيار 4 (د)</option>
+      </select>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="ent-btn ent-btn-success" style="flex:1;" onclick="entSaveQuestionForm()">💾 حفظ</button>
+        <button type="button" class="ent-btn ent-btn-outline" onclick="closeModal('ent-question-form-modal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quiz Setup -->
+  <div id="ent-quiz-setup-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin:0 0 10px 0; font-size:0.96rem; color:var(--primary);">⚙️ إعدادات المسابقة والفقرات</h3>
+      <label for="ent-qs-mode">نظام اللعب:</label>
+      <select id="ent-qs-mode" onchange="renderSetupTeamsBox()">
+        <option value="solo">👤 فردي</option>
+        <option value="teams">👥 فرق (فريق أ / فريق ب)</option>
+      </select>
+      <div id="ent-qs-teams-box" style="display:none; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:8px; margin-bottom:8px;"></div>
+      <label for="ent-qs-flow">طريقة التقدم:</label>
+      <select id="ent-qs-flow">
+        <option value="auto">⚡ تلقائي (ينتقل تلقائياً بعد الإجابة)</option>
+        <option value="manual">🎙️ يدوي (قراءة السؤال ثم إظهار الخيارات)</option>
+        <option value="buzzer">🔔 جرس تنافسي (تظهر الخيارات عند فتحها)</option>
+      </select>
+      <div style="display:flex; gap:8px;">
+        <div style="flex:1;">
+          <label for="ent-qs-percat">أسئلة لكل فقرة:</label>
+          <input type="number" id="ent-qs-percat" min="1" max="20" value="3" />
+        </div>
+        <div style="flex:1;">
+          <label for="ent-qs-dur">مدة السؤال (ثانية):</label>
+          <input type="number" id="ent-qs-dur" min="5" max="120" value="15" />
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:8px; background:#f8fafc; padding:8px; border-radius:9px; border:1px solid var(--border);">
+        <label style="display:flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+          <input type="checkbox" id="ent-qs-speed" checked style="width:auto; margin:0;" /> ⚡ نقاط إضافية للسرعة
+        </label>
+        <label style="display:flex; align-items:center; gap:5px; margin:0; cursor:pointer;">
+          <input type="checkbox" id="ent-qs-streak" checked style="width:auto; margin:0;" /> 🔥 مكافأة السلسلة
+        </label>
+      </div>
+      <label>الفقرات المفعلة:</label>
+      <div id="ent-qs-cats-box" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="ent-btn ent-btn-success" style="flex:1;" onclick="entSaveQuizSetup()">✅ حفظ الإعدادات</button>
+        <button type="button" class="ent-btn ent-btn-outline" onclick="closeModal('ent-quiz-setup-modal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box"></div>
+
+  <!-- Firebase Compat SDK & App Modules -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/buzzer.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/leaderboard.js"></script>
+  <script src="js/archive.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

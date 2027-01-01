@@ -1,0 +1,21 @@
+{
+  "name": "mosabaqat",
+  "private": true,
+  "version": "2.0.0",
+  "description": "تطبيق مسابقات — ساحة المسابقات والألعاب التفاعلية (يعمل عبر Firebase أو نقطة اتصال الوايفاي المحلية)",
+  "scripts": {
+    "start": "python3 local-server.py",
+    "start:node": "node local-server.js",
+    "cap:add": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "check": "node --check local-server.js && node --check public/js/core.js && node --check public/js/quiz.js && node --check public/js/buzzer.js && node --check public/js/games.js && node --check public/js/leaderboard.js && node --check public/js/archive.js && node --check public/js/app.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}
