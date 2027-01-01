@@ -43,6 +43,57 @@ const DEFAULT_STATE = {
   }
 };
 
+const IS_CLOUD_RUN = !!process.env.K_SERVICE;
+const FS_PROJECT = 'macro-student-m61wv';
+const FS_DB = 'mosabaqat-db';
+const FS_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FS_PROJECT}/databases/${FS_DB}/documents/mosabaqat/state`;
+
+async function getGcpToken() {
+  try {
+    const r = await fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', {
+      headers: { 'Metadata-Flavor': 'Google' }
+    });
+    if (!r.ok) return '';
+    const d = await r.json();
+    return d.access_token || '';
+  } catch (_) { return ''; }
+}
+
+async function loadStateFromFirestore() {
+  if (!IS_CLOUD_RUN) return null;
+  try {
+    const tok = await getGcpToken();
+    if (!tok) return null;
+    const r = await fetch(FS_DOC_URL, { headers: { Authorization: `Bearer ${tok}` } });
+    if (!r.ok) return null;
+    const doc = await r.json();
+    const raw = doc && doc.fields && doc.fields.json && doc.fields.json.stringValue;
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) { return null; }
+}
+
+let fsSaveTimer = null;
+function scheduleFirestoreSave() {
+  if (!IS_CLOUD_RUN) return;
+  clearTimeout(fsSaveTimer);
+  fsSaveTimer = setTimeout(async () => {
+    try {
+      const tok = await getGcpToken();
+      if (!tok) return;
+      await fetch(`${FS_DOC_URL}?updateMask.fieldPaths=json&updateMask.fieldPaths=updatedAt`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            json: { stringValue: JSON.stringify(STATE) },
+            updatedAt: { integerValue: String(Date.now()) }
+          }
+        })
+      });
+    } catch (_) {}
+  }, 400);
+}
+
 function loadState() {
   try {
     if (fs.existsSync(DATA_FILE)) return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
@@ -51,11 +102,22 @@ function loadState() {
 }
 
 let STATE = loadState();
+if (IS_CLOUD_RUN) {
+  loadStateFromFirestore().then(remote => {
+    if (remote && typeof remote === 'object') {
+      STATE = remote;
+      broadcastState();
+    }
+  });
+}
 
 function saveState() {
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(STATE, null, 2), 'utf8');
-  fs.renameSync(tmp, DATA_FILE);
+  try {
+    const tmp = DATA_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(STATE, null, 2), 'utf8');
+    fs.renameSync(tmp, DATA_FILE);
+  } catch (_) {}
+  scheduleFirestoreSave();
 }
 
 function getLocalIps() {

@@ -1,0 +1,12 @@
+.git/
+android/
+android-native/
+resources/
+__pycache__/
+*.pyc
+local-data.json
+local-data.tmp
+.env*
+.firebase/
+*.apk
+*.zip
