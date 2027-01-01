@@ -32,10 +32,15 @@ html, body {
   color: var(--text);
   direction: rtl;
   min-height: 100vh;
+  font-size: 15px;
+}
+
+@media (max-width: 480px) {
+  html, body { font-size: 13.5px; }
 }
 
 body {
-  padding-bottom: 104px;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   transition: background 0.3s ease, color 0.3s ease;
 }
 
@@ -53,12 +58,12 @@ body {
 .top-header {
   background: linear-gradient(135deg, #0f2544 0%, #1B365D 60%, #24467a 100%);
   color: #ffffff;
-  padding: 11px 14px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
   border-bottom: 3px solid var(--gold);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   position: sticky;
   top: 0;
   z-index: 400;
@@ -67,11 +72,11 @@ body {
 
 .header-brand { min-width: 0; flex: 1; }
 .header-title {
-  font-size: 1rem;
+  font-size: 0.94rem;
   font-weight: 900;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -736,7 +741,7 @@ body.stage-mode .ent-quiz-opt {
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding: 6px 4px 8px;
+  padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
   z-index: 450;
   box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
 }
@@ -773,30 +778,34 @@ body.stage-mode .ent-quiz-opt {
   z-index: 1500;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 10px;
 }
 .modal-box {
   background: #ffffff;
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: 15px;
+  padding: 14px;
   width: 100%;
-  max-width: 460px;
+  max-width: 440px;
   box-shadow: 0 20px 44px rgba(15, 23, 42, 0.35);
-  max-height: 92vh;
+  max-height: 86vh;
   overflow-y: auto;
   animation: popIn 0.2s ease;
+}
+input[type="url"], #setup-db-url, #paste-db-inp {
+  direction: ltr;
+  text-align: left;
 }
 
 #toast-box {
   position: fixed;
-  bottom: 84px;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   background: #0f172a;
   color: #ffffff;
-  padding: 9px 18px;
+  padding: 8px 16px;
   border-radius: 999px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 800;
   z-index: 2200;
   display: none;

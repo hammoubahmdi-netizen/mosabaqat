@@ -179,22 +179,43 @@ function readJson(req) {
 
 function sendJson(res, obj, status = 200) {
   const raw = Buffer.from(JSON.stringify(obj), 'utf8');
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': raw.length });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Content-Length': raw.length
+  });
   res.end(raw);
 }
 
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
 
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    });
+    return res.end();
+  }
+
   if (req.method === 'GET' && urlPath === '/api/info') {
     const urls = getLocalIps().map(ip => `http://${ip}:${PORT}`);
-    return sendJson(res, { ok: true, mode: 'local', port: PORT, urls });
+    return sendJson(res, { ok: true, mode: 'local', isCloud: IS_CLOUD_RUN, port: PORT, urls });
   }
   if (req.method === 'GET' && urlPath === '/api/state') {
     return sendJson(res, { ok: true, rev: stateRev, nowMs: Date.now(), state: STATE });
   }
   if (req.method === 'GET' && urlPath === '/api/stream') {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      'Access-Control-Allow-Origin': '*',
+      'Connection': 'keep-alive'
+    });
     sseClients.add(res);
     res.write(`event: state\ndata: ${JSON.stringify({ rev: stateRev, state: STATE })}\n\n`);
     const iv = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 15000);

@@ -161,6 +161,19 @@ async function connectToLocalServer(baseUrl, localInfo, asAdmin) {
   showToast('📡 خادم الوايفاي يعمل' + (firstUrl ? (' — ' + firstUrl) : ''));
 }
 
+const CLOUD_RUN_URL = 'https://mosabaqat-290793007521.europe-west1.run.app';
+
+async function connectToCloudServer() {
+  try {
+    showToast('☁️ جارٍ الاتصال بالقاعدة السحابية...');
+    const info = await detectLocalServer(CLOUD_RUN_URL);
+    if (!info) return showToast('❌ تعذر الوصول للخادم السحابي — تحقق من الإنترنت');
+    await connectToLocalServer(CLOUD_RUN_URL, { ok: true, mode: 'cloud', isCloud: true, urls: [CLOUD_RUN_URL] }, true);
+  } catch (_) {
+    showToast('❌ تعذر الاتصال بالخادم السحابي');
+  }
+}
+
 async function startNativeHotspotServer() {
   try {
     const cap = window.Capacitor;
