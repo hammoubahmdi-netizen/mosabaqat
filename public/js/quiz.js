@@ -749,8 +749,9 @@ function renderQuizArenaView() {
     bankStatus.textContent = '📚 بنك الأسئلة: ' + bank.length + ' سؤال (' + selCount + ' محدد)';
   }
 
+  const welcomeVisible = document.getElementById('setup-welcome-card') && document.getElementById('setup-welcome-card').style.display !== 'none';
   if (!entQuizData || entQuizData.status === 'hidden') {
-    hiddenCard.style.display = 'block';
+    hiddenCard.style.display = welcomeVisible ? 'none' : 'block';
     arenaCard.style.display = 'none';
     clearInterval(entQuizTimerInterval);
     return;

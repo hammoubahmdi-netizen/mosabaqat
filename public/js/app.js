@@ -268,6 +268,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   let resolvedDb = validateStrictDbUrl(urlDbParam) || validateStrictDbUrl(localStorage.getItem(STORAGE_KEYS.DB_URL) || '');
   if (!resolvedDb) {
     document.getElementById('setup-welcome-card').style.display = 'block';
+    const qh = document.getElementById('ent-quiz-hidden-card');
+    if (qh) qh.style.display = 'none';
     updateHeaderUI();
     return;
   }
