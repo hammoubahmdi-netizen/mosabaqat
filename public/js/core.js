@@ -550,6 +550,20 @@ function updateHeaderUI() {
     const el = document.getElementById(id);
     if (el) el.style.display = isAdminSession ? 'block' : 'none';
   });
+
+  const hsBanner = document.getElementById('admin-hotspot-banner');
+  const hsUrlEl = document.getElementById('admin-hotspot-url');
+  if (hsBanner) {
+    if (isAdminSession && isLocalServerMode) {
+      hsBanner.style.display = 'block';
+      if (hsUrlEl) {
+        const urls = (localServerInfo && localServerInfo.urls && localServerInfo.urls.length) ? localServerInfo.urls : [location.origin];
+        hsUrlEl.textContent = urls[0];
+      }
+    } else {
+      hsBanner.style.display = 'none';
+    }
+  }
 }
 
 /* ---------- Demo Mode Launcher ---------- */

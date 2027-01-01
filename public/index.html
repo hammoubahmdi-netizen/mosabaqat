@@ -4,8 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#1B365D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مسابقات" />
   <title>مسابقات — ساحة المسابقات والألعاب التفاعلية</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
@@ -26,6 +30,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <button type="button" id="btn-hdr-install" class="icon-btn" style="display:none; background:#059669; border-color:#34d399;" title="تثبيت التطبيق على الهاتف" onclick="triggerPwaInstall()">📲 تثبيت</button>
       <button type="button" id="btn-hdr-sound" class="icon-btn" title="المؤثرات الصوتية" onclick="SoundFX.toggleMute()">🔊</button>
       <button type="button" id="btn-hdr-stage" class="icon-btn" title="شاشة العرض للجمهور" onclick="toggleStageMode()">📺</button>
       <button type="button" id="btn-hdr-admin" class="icon-btn" onclick="openAdminAuthModal()">🎛️ المسؤول</button>
@@ -34,6 +39,16 @@
   </header>
 
   <main class="container">
+    <!-- Admin Hotspot Share Banner (Shown when Admin runs Local Wi-Fi Server) -->
+    <div id="admin-hotspot-banner" class="card stage-hide" style="display:none; background:linear-gradient(135deg,#ecfdf5,#f0fdf4); border-color:#6ee7b7; padding:10px 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div>
+          <div style="font-size:0.82rem; font-weight:900; color:#065f46;">📡 خادم نقطة الاتصال يعمل — رابط دخول الأعضاء:</div>
+          <div id="admin-hotspot-url" style="font-size:0.88rem; font-weight:900; color:#0f2544; direction:ltr; text-align:right; margin-top:2px;"></div>
+        </div>
+        <button type="button" class="ent-btn ent-btn-success" style="padding:7px 12px; font-size:0.77rem;" onclick="copyGuestInviteLink()">📋 نسخ رابط الأعضاء</button>
+      </div>
+    </div>
     <!-- Unconfigured DB Welcome Banner -->
     <div id="setup-welcome-card" class="card" style="display:none; text-align:center; padding:24px 14px;">
       <div style="font-size:2.6rem; margin-bottom:8px;">🎮🏆</div>

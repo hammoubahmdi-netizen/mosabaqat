@@ -176,6 +176,49 @@ async function startNativeHotspotServer() {
   }
 }
 
+let deferredPwaPrompt = null;
+
+function isRunningStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function isIosSafari() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !window.MSStream;
+}
+
+async function triggerPwaInstall() {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    const res = await deferredPwaPrompt.userChoice.catch(() => null);
+    deferredPwaPrompt = null;
+    const btn = document.getElementById('btn-hdr-install');
+    if (btn && res && res.outcome === 'accepted') btn.style.display = 'none';
+    return;
+  }
+  if (isIosSafari()) {
+    showToast('📲 للتثبيت على آيفون: اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»');
+  } else {
+    showToast('📲 من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية»');
+  }
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const btn = document.getElementById('btn-hdr-install');
+  if (btn && !isNative && !isRunningStandalone()) {
+    btn.style.display = 'inline-flex';
+  }
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredPwaPrompt = null;
+  const btn = document.getElementById('btn-hdr-install');
+  if (btn) btn.style.display = 'none';
+  showToast('✅ تم تثبيت تطبيق مسابقات على جهازك!');
+});
+
 window.addEventListener('DOMContentLoaded', async () => {
   myPlayer = await ensureDevicePlayerIdentity();
   const btnSound = document.getElementById('btn-hdr-sound');
@@ -184,6 +227,16 @@ window.addEventListener('DOMContentLoaded', async () => {
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const btnHotspot = document.getElementById('btn-native-hotspot');
   if (btnHotspot && isNative) btnHotspot.style.display = 'inline-flex';
+
+  // Register Service Worker for browser PWA installability
+  if (!isNative && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  // Show install button on iOS Safari when not yet installed
+  const btnInstall = document.getElementById('btn-hdr-install');
+  if (btnInstall && !isNative && !isRunningStandalone() && isIosSafari()) {
+    btnInstall.style.display = 'inline-flex';
+  }
 
   const sp = new URLSearchParams(location.search);
   const urlDbParam = sp.get('db') || sp.get('url') || '';
